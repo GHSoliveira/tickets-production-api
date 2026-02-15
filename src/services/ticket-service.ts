@@ -40,6 +40,21 @@ function encodeCursor(cursor: CursorPayload): string {
   return Buffer.from(JSON.stringify(cursor), "utf8").toString("base64url");
 }
 
+function buildNextCursor(
+  items: Array<{ createdAt: string; id: number }>,
+  hasMore: boolean
+): string | null {
+  if (!hasMore || items.length === 0) {
+    return null;
+  }
+
+  const lastItem = items[items.length - 1];
+  return encodeCursor({
+    createdAt: lastItem.createdAt,
+    id: lastItem.id
+  });
+}
+
 export async function listTickets(db: Pool, filters: TicketFilters) {
   const cursorData = decodeCursor(filters.cursor);
   const values: unknown[] = [];
@@ -90,13 +105,7 @@ export async function listTickets(db: Pool, filters: TicketFilters) {
   const hasMore = result.rows.length > filters.limit;
   const items = hasMore ? result.rows.slice(0, filters.limit) : result.rows;
 
-  const nextCursor =
-    hasMore && items.length > 0
-      ? encodeCursor({
-          createdAt: items[items.length - 1].createdAt,
-          id: items[items.length - 1].id
-        })
-      : null;
+  const nextCursor = buildNextCursor(items, hasMore);
 
   return {
     items,
@@ -220,4 +229,3 @@ export async function addTicketComment(
   );
   return result.rows[0];
 }
-
