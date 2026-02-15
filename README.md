@@ -82,6 +82,17 @@ npm run dev
 - `agent@local.dev` / `Agent#123456`
 - `customer@local.dev` / `Customer#123456`
 
+## Seguranca
+
+- As credenciais acima sao apenas para ambiente local de desenvolvimento.
+- Em ambiente real, nao use usuarios seed, segredos padrao nem dados ficticios.
+- Para subir sem seed, execute somente:
+
+```bash
+npm run migrate
+npm run dev
+```
+
 ## Endpoints principais
 
 - `POST /api/v1/auth/login`
