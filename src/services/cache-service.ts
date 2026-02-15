@@ -29,6 +29,13 @@ export async function invalidateByPrefix(redis: Redis, prefix: string): Promise<
     return 0;
   }
 
-  return redis.del(...keys);
-}
+  // Avoid oversized DEL calls by invalidating in chunks.
+  let deleted = 0;
+  const chunkSize = 500;
+  for (let index = 0; index < keys.length; index += chunkSize) {
+    const chunk = keys.slice(index, index + chunkSize);
+    deleted += await redis.del(...chunk);
+  }
 
+  return deleted;
+}
