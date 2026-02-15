@@ -1,5 +1,8 @@
 # Tickets Production API
 
+[![CI](https://github.com/GHSoliveira/tickets-production-api/actions/workflows/ci.yml/badge.svg)](https://github.com/GHSoliveira/tickets-production-api/actions/workflows/ci.yml)
+![Node](https://img.shields.io/badge/node-22.x-339933?logo=node.js&logoColor=white)
+
 API de atendimento/tickets com foco em arquitetura de producao, performance e qualidade de entrega.
 
 ## Entrega tecnica
