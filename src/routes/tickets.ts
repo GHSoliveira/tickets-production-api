@@ -13,6 +13,8 @@ import type { Role } from "../services/auth-service";
 import type { JwtUser } from "../types/auth";
 
 const ticketTag = ["Tickets"];
+const customerCreateRoles: Role[] = ["admin", "customer"];
+const statusUpdateRoles: Role[] = ["admin", "agent"];
 
 function ensureRole(allowedRoles: Role[]) {
   return async (request: FastifyRequest, reply: FastifyReply) => {
@@ -25,6 +27,22 @@ function ensureRole(allowedRoles: Role[]) {
       });
     }
   };
+}
+
+function sendForbidden(reply: FastifyReply, requestId: string) {
+  return reply.status(403).send({
+    error: "forbidden",
+    message: "insufficient role",
+    requestId
+  });
+}
+
+function sendNotFound(reply: FastifyReply, requestId: string, entity = "ticket") {
+  return reply.status(404).send({
+    error: "not_found",
+    message: `${entity} not found`,
+    requestId
+  });
 }
 
 export async function registerTicketRoutes(app: FastifyInstance): Promise<void> {
@@ -86,7 +104,7 @@ export async function registerTicketRoutes(app: FastifyInstance): Promise<void> 
   app.post(
     "/api/v1/tickets",
     {
-      preHandler: [app.authenticate, ensureRole(["admin", "customer"])],
+      preHandler: [app.authenticate, ensureRole(customerCreateRoles)],
       schema: {
         tags: ticketTag,
         security: [{ bearerAuth: [] }],
@@ -154,19 +172,11 @@ export async function registerTicketRoutes(app: FastifyInstance): Promise<void> 
       const ticket = await getTicketById(app.db, params.id);
 
       if (!ticket) {
-        return reply.status(404).send({
-          error: "not_found",
-          message: "ticket not found",
-          requestId: request.id
-        });
+        return sendNotFound(reply, request.id);
       }
 
       if (user.role === "customer" && ticket.customerId !== user.sub) {
-        return reply.status(403).send({
-          error: "forbidden",
-          message: "insufficient role",
-          requestId: request.id
-        });
+        return sendForbidden(reply, request.id);
       }
 
       return reply.send(ticket);
@@ -176,7 +186,7 @@ export async function registerTicketRoutes(app: FastifyInstance): Promise<void> 
   app.patch(
     "/api/v1/tickets/:id/status",
     {
-      preHandler: [app.authenticate, ensureRole(["admin", "agent"])],
+      preHandler: [app.authenticate, ensureRole(statusUpdateRoles)],
       schema: {
         tags: ticketTag,
         security: [{ bearerAuth: [] }],
@@ -211,11 +221,7 @@ export async function registerTicketRoutes(app: FastifyInstance): Promise<void> 
       });
 
       if (!updated) {
-        return reply.status(404).send({
-          error: "not_found",
-          message: "ticket not found",
-          requestId: request.id
-        });
+        return sendNotFound(reply, request.id);
       }
 
       await createAuditLog(app.db, {
@@ -261,19 +267,11 @@ export async function registerTicketRoutes(app: FastifyInstance): Promise<void> 
 
       const ticket = await getTicketById(app.db, params.id);
       if (!ticket) {
-        return reply.status(404).send({
-          error: "not_found",
-          message: "ticket not found",
-          requestId: request.id
-        });
+        return sendNotFound(reply, request.id);
       }
 
       if (user.role === "customer" && ticket.customerId !== user.sub) {
-        return reply.status(403).send({
-          error: "forbidden",
-          message: "insufficient role",
-          requestId: request.id
-        });
+        return sendForbidden(reply, request.id);
       }
 
       const comment = await addTicketComment(app.db, {
@@ -294,4 +292,3 @@ export async function registerTicketRoutes(app: FastifyInstance): Promise<void> 
     }
   );
 }
-
